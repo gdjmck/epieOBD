@@ -17,9 +17,18 @@ class ObdBluetoothManager {
 
     companion object {
         private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-        private val ALLOWED_UDS_PREFIXES = setOf("22", "3E", "1001")
         private val HEX_ID_REGEX = Regex("^[0-9A-F]{3,8}$")
+        private val HEX_ST_REGEX = Regex("^[0-9A-F]{2}$")
         private val HEX_DATA_REGEX = Regex("^[0-9A-F]+$")
+        // 严格只读白名单：仅允许 0x22 读 DID、0x3E 保活、0x10 01/03 会话、0x19 02 读 DTC、OBD-II 0x01/0x03 只读
+        private val ALLOWED_READ_ONLY_REGEXES = listOf(
+            Regex("^22[0-9A-F]{4}$"),
+            Regex("^3E(00|80)$"),
+            Regex("^10(01|03)$"),
+            Regex("^1902[0-9A-F]{2}$"),
+            Regex("^01[0-9A-F]{2}$"),
+            Regex("^03$")
+        )
     }
 
     private var socket: BluetoothSocket? = null
@@ -84,14 +93,42 @@ class ObdBluetoothManager {
         }
     }
 
+    suspend fun setCanFilter(filterHex: String, maskHex: String) {
+        val cleanFilter = filterHex.trim().uppercase()
+        val cleanMask = maskHex.trim().uppercase()
+        require(HEX_ID_REGEX.matches(cleanFilter) && HEX_ID_REGEX.matches(cleanMask)) {
+            "无效的 CAN Filter/Mask: [$filterHex / $maskHex]"
+        }
+        sendRawCommand("ATCF$cleanFilter")
+        sendRawCommand("ATCM$cleanMask")
+    }
+
+    suspend fun clearCanFilter() {
+        sendRawCommand("ATCM000")
+        sendRawCommand("ATCF000")
+        sendRawCommand("ATAR")
+    }
+
+    suspend fun setTimeoutSt(hexSt: String) {
+        val clean = hexSt.trim().uppercase()
+        require(HEX_ST_REGEX.matches(clean)) {
+            "无效的 ATST 参数: [$hexSt]（需为 2 位十六进制）"
+        }
+        sendRawCommand("ATST$clean")
+    }
+
+    suspend fun restoreDefaultTimeout() {
+        sendRawCommand("ATST64")
+    }
+
     suspend fun sendUdsCommand(hexCommand: String, timeoutMs: Long = 1500L): String {
         val cleanCmd = hexCommand.replace(" ", "").uppercase()
         require(HEX_DATA_REGEX.matches(cleanCmd) && cleanCmd.length % 2 == 0) {
-            "无效的十六进制 UDS 指令 [$cleanCmd]"
+            "无效的十六进制指令 [$cleanCmd]"
         }
-        val isAllowed = ALLOWED_UDS_PREFIXES.any { cleanCmd.startsWith(it) }
+        val isAllowed = ALLOWED_READ_ONLY_REGEXES.any { it.matches(cleanCmd) }
         require(isAllowed) {
-            "安全锁拦截：禁止发送非只读 UDS 指令 [$cleanCmd]"
+            "安全锁拦截：禁止发送非只读指令 [$cleanCmd]"
         }
         return sendRawCommand(cleanCmd, timeoutMs)
     }

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etWatchTx"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:digits="0123456789abcdefABCDEF"
+                android:hint="TX 7E5"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="8"
+                android:singleLine="true"
+                android:text="7E5" />
+
+            <EditText
+                android:id="@+id/etWatchRx"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:digits="0123456789abcdefABCDEF"
+                android:hint="RX 7ED"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="8"
+                android:singleLine="true"
+                android:text="7ED" />
+
+            <EditText
+                android:id="@+id/etWatchDid"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:digits="0123456789abcdefABCDEF"
+                android:hint="DID 0101"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="4"
+                android:singleLine="true"
+                android:text="0101" />
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/cbWatchExtended"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="盯盘时启用 10 03 扩展会话 + 3E 80 保活"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnWatchStart"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="开始实车盯盘"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnWatchDemo"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="仿真盯盘"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvWatchLive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="monospace"
+            android:minHeight="68dp"
+            android:text="等待开始盯盘..."
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="#64748B" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="公式在线试算器 (raw × scale + offset)"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etFormulaByteOffset"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:hint="起始字节(0)"
+                android:inputType="number"
+                android:singleLine="true"
+                android:text="0" />
+
+            <Spinner
+                android:id="@+id/spFormulaLen"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbFormulaBigEndian"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="大端(BE)"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/cbFormulaSigned"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="有符号(Signed)"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etFormulaScale"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:hint="scale (0.1)"
+                android:inputType="numberDecimal|numberSigned"
+                android:singleLine="true"
+                android:text="0.1" />
+
+            <EditText
+                android:id="@+id/etFormulaOffset"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="offset (0)"
+                android:inputType="numberDecimal|numberSigned"
+                android:singleLine="true"
+                android:text="0" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvFormulaPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="monospace"
+            android:text="试算结果：--"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>

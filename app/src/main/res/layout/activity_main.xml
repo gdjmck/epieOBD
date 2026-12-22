@@ -57,8 +57,59 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:backgroundTint="@color/accent_amber"
-            android:text="只读 DID 盲扫（探测真实地址）"
+            android:text="只读 DID 盲扫 / 全段 2 分钟粗扫"
             android:textColor="@color/bg_dark" />
+
+        <!-- P0 探测与破译工具栏 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnProbeEcu"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="ECU 探针"
+                android:textColor="@color/accent_cyan"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnProbeObd"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="OBD 01xx"
+                android:textColor="@color/accent_cyan"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnReadDtc"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="读故障码"
+                android:textColor="@color/accent_green"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnWatchDid"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="盯盘试算"
+                android:textColor="@color/accent_amber"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <!-- 核心三电数据卡片 2x2 -->
         <LinearLayout
@@ -308,6 +359,45 @@
                     android:layout_weight="1"
                     android:text="清空"
                     android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnHotPages"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="热区细扫"
+                    android:textColor="@color/accent_amber"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnSnapshotDiff"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="快照对比"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnExportCsv"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="导出 CSV"
+                    android:textColor="@color/accent_green"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>

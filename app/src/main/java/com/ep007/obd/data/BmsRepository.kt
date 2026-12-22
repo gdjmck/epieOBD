@@ -18,9 +18,10 @@ data class BmsSnapshot(
 
 class BmsRepository(private val obd: ObdBluetoothManager) {
 
-    // 实车抓包后替换为你扫出的东风奕派 007 真实 CAN ID 与 DID
-    var bmsTxHeader = "7E4"
-    var bmsRxHeader = "7EC"
+    // 东风奕派 eπ007 实车已验证 BMS 地址（MCU 为 7E4/7EC，PDCU 为 712/71A）
+    var bmsTxHeader = "7E5"
+    var bmsRxHeader = "7ED"
+    // 实时电压/电流/温度 DID 待阶段一粗扫 + 阶段二破译后替换
     var didVoltageCurrent = "220101"
     var didCellTemps = "220105"
 

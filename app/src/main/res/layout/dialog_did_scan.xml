@@ -12,7 +12,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="目标 ECU 预设"
+            android:text="目标 ECU 预设（已实车验证）"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -46,11 +46,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:digits="0123456789abcdefABCDEF"
-                    android:hint="7E4"
+                    android:hint="7E5"
                     android:inputType="textCapCharacters|textNoSuggestions"
                     android:maxLength="8"
                     android:singleLine="true"
-                    android:text="7E4" />
+                    android:text="7E5" />
             </LinearLayout>
 
             <LinearLayout
@@ -70,11 +70,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:digits="0123456789abcdefABCDEF"
-                    android:hint="7EC"
+                    android:hint="7ED"
                     android:inputType="textCapCharacters|textNoSuggestions"
                     android:maxLength="8"
                     android:singleLine="true"
-                    android:text="7EC" />
+                    android:text="7ED" />
             </LinearLayout>
         </LinearLayout>
 
@@ -82,77 +82,123 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="DID 扫描范围预设"
+            android:text="扫描模式"
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/spRangePreset"
+        <RadioGroup
+            android:id="@+id/rgScanMode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="4dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbCoarseScan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="全段分页粗扫 (0000–FFFF 锚点 XX00/XX01/XX10，跳过 F1xx)"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/rbRangeScan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="自定义区间细扫"
+                android:textSize="12sp" />
+        </RadioGroup>
 
         <LinearLayout
+            android:id="@+id/layoutRangeInputs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DID 扫描范围预设"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spRangePreset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="起始 DID (HEX)"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/etStartDid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:digits="0123456789abcdefABCDEF"
+                        android:hint="4000"
+                        android:inputType="textCapCharacters|textNoSuggestions"
+                        android:maxLength="4"
+                        android:singleLine="true"
+                        android:text="4000" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="结束 DID (HEX)"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/etEndDid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:digits="0123456789abcdefABCDEF"
+                        android:hint="41FF"
+                        android:inputType="textCapCharacters|textNoSuggestions"
+                        android:maxLength="4"
+                        android:singleLine="true"
+                        android:text="41FF" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/cbExtendedSession"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="起始 DID (HEX)"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/etStartDid"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:digits="0123456789abcdefABCDEF"
-                    android:hint="0100"
-                    android:inputType="textCapCharacters|textNoSuggestions"
-                    android:maxLength="4"
-                    android:singleLine="true"
-                    android:text="0100" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="结束 DID (HEX)"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/etEndDid"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:digits="0123456789abcdefABCDEF"
-                    android:hint="02FF"
-                    android:inputType="textCapCharacters|textNoSuggestions"
-                    android:maxLength="4"
-                    android:singleLine="true"
-                    android:text="02FF" />
-            </LinearLayout>
-        </LinearLayout>
+            android:text="启用扩展诊断会话 (10 03) + 每 2.5s 插发 3E 80 保活"
+            android:textSize="12sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="请求间隔 (ms，推荐 200~500)"
+            android:layout_marginTop="8dp"
+            android:text="请求间隔 (ms，iCar 2 实测推荐 150)"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -160,18 +206,27 @@
             android:id="@+id/etIntervalMs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="250"
+            android:hint="150"
             android:inputType="number"
             android:maxLength="4"
             android:singleLine="true"
-            android:text="250" />
+            android:text="150" />
+
+        <TextView
+            android:id="@+id/tvResumeHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text=""
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvScanEstimate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="安全提示：仅发送 0x22 只读指令，连续 15 次无响应自动停止。"
+            android:text="安全提示：仅发送只读指令，连续 15 次无响应自动停止。"
             android:textSize="12sp" />
 
     </LinearLayout>
