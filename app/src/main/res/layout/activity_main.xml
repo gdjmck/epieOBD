@@ -130,7 +130,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="电池包总电压"
+                    android:text="高压母线总电压"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -156,7 +156,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="电池包总电流"
+                    android:text="高精度 SOC (1EA6)"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -165,7 +165,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="-- A"
+                    android:text="-- %"
                     android:textColor="@color/accent_green"
                     android:textSize="26sp"
                     android:textStyle="bold" />
@@ -190,7 +190,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="实时充放电功率"
+                    android:text="单体均压 (1ED7)"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -199,7 +199,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="-- kW"
+                    android:text="-- V"
                     android:textColor="@color/accent_amber"
                     android:textSize="26sp"
                     android:textStyle="bold" />
@@ -232,7 +232,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 电芯温度详情 -->
+        <!-- 电芯温度与累计统计详情 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -244,7 +244,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="电芯温度探针列表 (ISO-TP 多帧解析)"
+                android:text="电池统计与 28 路电芯温度探针 (1E70–1E8B)"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -257,6 +257,74 @@
                 android:text="等待数据..."
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
+        </LinearLayout>
+
+
+        <!-- 电池健康度 (SOH) 与充电增量估算 -->
+        <LinearLayout
+            android:id="@+id/cardSoh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@color/card_dark"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="电池健康度 (SOH) 与充电增量估算 (1EA6 + 1EDC)"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvSohSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="monospace"
+                android:text="连接 OBD 读取 SOC(1EA6) 与累计充电量(1EDC) 后，可一键记录充电起止估算 SOH"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnSohStart"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="记充电起点"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnSohFinish"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="算本次 SOH"
+                    android:textColor="@color/accent_green"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnSohClear"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.7"
+                    android:text="重置"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 只读 DID 盲扫结果 -->

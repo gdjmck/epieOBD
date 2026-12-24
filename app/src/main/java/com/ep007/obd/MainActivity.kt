@@ -75,6 +75,11 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_SNAP_A_LABEL = "snap_a_label"
         private const val KEY_SNAP_B = "snap_b"
         private const val KEY_SNAP_B_LABEL = "snap_b_label"
+        private const val KEY_SOH_START_SOC = "soh_start_soc"
+        private const val KEY_SOH_START_CHG = "soh_start_chg"
+        private const val KEY_SOH_START_TIME = "soh_start_time"
+        private const val KEY_SOH_LAST_RESULT = "soh_last_result"
+        private const val NOMINAL_CAPACITY_KWH = 73.48
 
         private const val BTN_SCAN_IDLE = "只读 DID 盲扫 / 全段 2 分钟粗扫"
         private const val BTN_SCAN_RUNNING = "停止盲扫"
@@ -90,7 +95,8 @@ class MainActivity : AppCompatActivity() {
     private val ecuPresets = listOf(
         EcuPreset("BMS 动力电池 (7E5 / 7ED)", "7E5", "7ED"),
         EcuPreset("MCU 电机控制器 (7E4 / 7EC)", "7E4", "7EC"),
-        EcuPreset("PDCU 动力域控 (712 / 71A)", "712", "71A"),
+        EcuPreset("PDCU 动力域控 (7E2 / 7EA)", "7E2", "7EA"),
+        EcuPreset("OBC 车载充电机 (792 / 79A)", "792", "79A"),
         EcuPreset("自定义 Header", null, null)
     )
 
@@ -122,6 +128,7 @@ class MainActivity : AppCompatActivity() {
     private var lastSavedHitCount: Int = -1
     private var lastSavedNrcCount: Int = -1
     private var lastSavedHotCount: Int = -1
+    private var latestSnapshot: BmsSnapshot? = null
 
     private lateinit var tvStatus: TextView
     private lateinit var tvVoltage: TextView
@@ -147,6 +154,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnHotPages: Button
     private lateinit var btnSnapshotDiff: Button
     private lateinit var btnExportCsv: Button
+    private lateinit var tvSohSummary: TextView
+    private lateinit var btnSohStart: Button
+    private lateinit var btnSohFinish: Button
+    private lateinit var btnSohClear: Button
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -186,8 +197,17 @@ class MainActivity : AppCompatActivity() {
         btnHotPages = findViewById(R.id.btnHotPages)
         btnSnapshotDiff = findViewById(R.id.btnSnapshotDiff)
         btnExportCsv = findViewById(R.id.btnExportCsv)
+        tvSohSummary = findViewById(R.id.tvSohSummary)
+        btnSohStart = findViewById(R.id.btnSohStart)
+        btnSohFinish = findViewById(R.id.btnSohFinish)
+        btnSohClear = findViewById(R.id.btnSohClear)
 
         restoreLastScanResult()
+        refreshSohSummary()
+
+        btnSohStart.setOnClickListener { recordSohChargeStart() }
+        btnSohFinish.setOnClickListener { calculateSohFromCharge() }
+        btnSohClear.setOnClickListener { clearSohRecord() }
 
         btnConnect.setOnClickListener {
             if (obdManager.isConnected) {
@@ -211,7 +231,7 @@ class MainActivity : AppCompatActivity() {
                 obdManager.disconnect()
                 btnConnect.text = "连接蓝牙 OBD"
                 btnDemo.text = "停止仿真演示"
-                tvStatus.text = "状态：eπ007 525 仿真模式运行中"
+                tvStatus.text = "状态：eπ007 73.48kWh 仿真模式运行中"
                 pollingJob = lifecycleScope.launch {
                     bmsRepo.startDemoPolling().collect { updateUi(it) }
                 }
@@ -739,9 +759,7 @@ class MainActivity : AppCompatActivity() {
             .setItems(labels) { _, which ->
                 val ecu = ecus[which]
                 prefs().edit().putString(KEY_CFG_TX, ecu.txHeader).putString(KEY_CFG_RX, ecu.rxHeader).apply()
-                bmsRepo.bmsTxHeader = ecu.txHeader
-                bmsRepo.bmsRxHeader = ecu.rxHeader
-                Toast.makeText(this, "已设为当前目标 ECU: ${ecu.txHeader}/${ecu.rxHeader}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "已设为盲扫/诊断目标 ECU: ${ecu.txHeader}/${ecu.rxHeader}", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("关闭", null)
             .show()
@@ -1167,13 +1185,11 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val result = obdManager.connect(device)
             if (result.isSuccess) {
-                val savedTx = prefs().getString(KEY_CFG_TX, "7E5").orEmpty().ifBlank { "7E5" }
-                val savedRx = prefs().getString(KEY_CFG_RX, "7ED").orEmpty().ifBlank { "7ED" }
-                bmsRepo.bmsTxHeader = savedTx
-                bmsRepo.bmsRxHeader = savedRx
+                bmsRepo.bmsTxHeader = BmsRepository.BMS_TX
+                bmsRepo.bmsRxHeader = BmsRepository.BMS_RX
                 tvStatus.text = "状态：已连接 ${device.name}（只读模式）"
                 btnConnect.text = "断开 OBD"
-                appendLog("[蓝牙] 连接成功，ELM327/STN 500kbps CAN 初始化完成 (默认 $savedTx/$savedRx)")
+                appendLog("[蓝牙] 连接成功，ELM327/STN 500kbps CAN 初始化完成 (主监控 BMS 7E5/MCU 7E4/PDCU 7E2)")
                 pollingJob = lifecycleScope.launch {
                     bmsRepo.startPolling()
                         .catch { e ->
@@ -1192,20 +1208,199 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateUi(s: BmsSnapshot) {
-        tvVoltage.text = String.format("%.1f V", s.packVoltageV)
-        tvCurrent.text = String.format("%.1f A", s.packCurrentA)
-        tvPower.text = String.format("%.2f kW", s.powerKw)
+        latestSnapshot = s
+        tvVoltage.text = if (s.packVoltageV > 0) {
+            String.format(Locale.US, "%.1f V", s.packVoltageV)
+        } else {
+            "-- V"
+        }
+        tvCurrent.text = if (s.socPercent > 0) {
+            String.format(Locale.US, "%.2f%%", s.socPercent)
+        } else {
+            "-- %"
+        }
+        tvPower.text = if (s.avgCellMv > 0) {
+            String.format(Locale.US, "%.3f V", s.avgCellMv / 1000.0)
+        } else {
+            "-- V"
+        }
 
-        if (s.cellTempsC.isNotEmpty()) {
+        val statsParts = mutableListOf<String>()
+        s.odometerKm?.let { statsParts.add("总里程 ${it} km") }
+        if (s.cumChargeKwh != null && s.cumDischargeKwh != null) {
+            statsParts.add(
+                String.format(
+                    Locale.US,
+                    "累计充 %.1f / 放 %.1f kWh",
+                    s.cumChargeKwh,
+                    s.cumDischargeKwh
+                )
+            )
+        }
+        if (s.voltageSource.isNotBlank()) {
+            statsParts.add("电压源: ${s.voltageSource}")
+        }
+
+        val tempLine = if (s.cellTempsC.isNotEmpty()) {
             val minT = s.cellTempsC.minOrNull() ?: 0
             val maxT = s.cellTempsC.maxOrNull() ?: 0
             tvTempRange.text = "$minT / $maxT °C"
-            tvCellTemps.text = s.cellTempsC.mapIndexed { idx, t -> "T${idx + 1}:${t}°C" }.joinToString("  ")
+            s.cellTempsC.mapIndexed { idx, t -> "T${idx + 1}:${t}°C" }.joinToString("  ")
+        } else {
+            "等待 28 路温度探针数据..."
         }
+
+        tvCellTemps.text = if (statsParts.isNotEmpty()) {
+            statsParts.joinToString(" | ") + "\n" + tempLine
+        } else {
+            tempLine
+        }
+
+        refreshSohSummary()
 
         if (s.rawLog.isNotBlank()) {
             appendLog(s.rawLog)
         }
+    }
+
+    private fun recordSohChargeStart() {
+        val s = latestSnapshot
+        if (s == null || s.socPercent <= 0.0 || s.cumChargeKwh == null) {
+            Toast.makeText(this, "请先连接 OBD（或启动仿真）并等待 SOC 与累计充电量读取完成", Toast.LENGTH_LONG).show()
+            return
+        }
+        val now = System.currentTimeMillis()
+        val timeLabel = "%tm-%td %tH:%tM".format(now, now, now, now)
+        prefs().edit()
+            .putString(KEY_SOH_START_SOC, String.format(Locale.US, "%.2f", s.socPercent))
+            .putString(KEY_SOH_START_CHG, String.format(Locale.US, "%.1f", s.cumChargeKwh))
+            .putString(KEY_SOH_START_TIME, timeLabel)
+            .apply()
+        refreshSohSummary()
+        val msg = String.format(Locale.US, "已记录充电起点：SOC %.2f%%，累计充电 %.1f kWh (%s)", s.socPercent, s.cumChargeKwh, timeLabel)
+        appendLog("[SOH] $msg")
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    private fun calculateSohFromCharge() {
+        val p = prefs()
+        val startSoc = p.getString(KEY_SOH_START_SOC, null)?.toDoubleOrNull()
+        val startChg = p.getString(KEY_SOH_START_CHG, null)?.toDoubleOrNull()
+        val startTime = p.getString(KEY_SOH_START_TIME, "").orEmpty()
+        if (startSoc == null || startChg == null) {
+            Toast.makeText(this, "请先在充电前点击“记充电起点”", Toast.LENGTH_LONG).show()
+            return
+        }
+        val s = latestSnapshot
+        if (s == null || s.socPercent <= 0.0 || s.cumChargeKwh == null) {
+            Toast.makeText(this, "当前未获取到实时 SOC 与累计充电量，请先连接 OBD", Toast.LENGTH_LONG).show()
+            return
+        }
+        val deltaSoc = s.socPercent - startSoc
+        val deltaChg = s.cumChargeKwh - startChg
+        if (deltaSoc < 5.0 || deltaChg <= 0.2) {
+            AlertDialog.Builder(this)
+                .setTitle("充电增量不足")
+                .setMessage(
+                    String.format(
+                        Locale.US,
+                        "当前 ΔSOC = %.2f%%，Δ充电量 = %.1f kWh。\n\n为保证估算可靠，建议至少充入 5%% 以上（最佳实践是从 20%% 以下充至 100%% 跳枪）后再点击“算本次 SOH”。",
+                        deltaSoc,
+                        deltaChg
+                    )
+                )
+                .setPositiveButton("知道了", null)
+                .show()
+            return
+        }
+
+        val estFullCapKwh = deltaChg / (deltaSoc / 100.0)
+        val estSohPct = (estFullCapKwh / NOMINAL_CAPACITY_KWH) * 100.0
+        val now = System.currentTimeMillis()
+        val endTime = "%tm-%td %tH:%tM".format(now, now, now, now)
+        val summaryLine = String.format(
+            Locale.US,
+            "%.1f%% (实测满充 %.2f kWh | ΔSOC %.2f%%, Δ充 %.1f kWh @ %s)",
+            estSohPct,
+            estFullCapKwh,
+            deltaSoc,
+            deltaChg,
+            endTime
+        )
+        p.edit().putString(KEY_SOH_LAST_RESULT, summaryLine).apply()
+        refreshSohSummary()
+
+        val accuracyHint = if (deltaSoc < 30.0) {
+            "\n提示：本次充电跨度小于 30%，误差相对偏大；下次建议从 20% 以下充到 100% 跳枪复测。"
+        } else {
+            "\n提示：本次充电跨度充足，估算参考价值较高（含少量电池内阻热损，略偏高 1%~2% 属正常现象）。"
+        }
+
+        val detailMsg = buildString {
+            append(String.format(Locale.US, "估算 SOH：%.1f%%\n", estSohPct))
+            append(String.format(Locale.US, "推算满充容量：%.2f kWh（标称 %.2f kWh）\n\n", estFullCapKwh, NOMINAL_CAPACITY_KWH))
+            append(String.format(Locale.US, "起点 (%s)：SOC %.2f%% | 1EDC %.1f kWh\n", startTime, startSoc, startChg))
+            append(String.format(Locale.US, "终点 (%s)：SOC %.2f%% | 1EDC %.1f kWh\n", endTime, s.socPercent, s.cumChargeKwh))
+            append(String.format(Locale.US, "增量：ΔSOC = +%.2f%% | Δ充电 = +%.1f kWh", deltaSoc, deltaChg))
+            append(accuracyHint)
+        }
+        appendLog("[SOH] 本次估算: $summaryLine")
+        AlertDialog.Builder(this)
+            .setTitle("充电增量 SOH 估算结果")
+            .setMessage(detailMsg)
+            .setPositiveButton("复制结果") { _, _ ->
+                copyToClipboard("ep007_soh", detailMsg, "已复制 SOH 估算结果")
+            }
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun clearSohRecord() {
+        prefs().edit()
+            .remove(KEY_SOH_START_SOC)
+            .remove(KEY_SOH_START_CHG)
+            .remove(KEY_SOH_START_TIME)
+            .remove(KEY_SOH_LAST_RESULT)
+            .apply()
+        refreshSohSummary()
+        Toast.makeText(this, "已重置充电起点与 SOH 估算记录", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun refreshSohSummary() {
+        val p = prefs()
+        val s = latestSnapshot
+        val lines = mutableListOf<String>()
+
+        if (s?.cumDischargeKwh != null) {
+            val cycles = s.cumDischargeKwh / NOMINAL_CAPACITY_KWH
+            val odoPart = if (s.odometerKm != null && s.odometerKm > 0) {
+                String.format(Locale.US, " | 平均净电耗 %.2f kWh/100km", s.cumDischargeKwh * 100.0 / s.odometerKm)
+            } else {
+                ""
+            }
+            lines.add(String.format(Locale.US, "等效满放循环: %.1f 次%s", cycles, odoPart))
+        }
+
+        val startSoc = p.getString(KEY_SOH_START_SOC, null)?.toDoubleOrNull()
+        val startChg = p.getString(KEY_SOH_START_CHG, null)?.toDoubleOrNull()
+        val startTime = p.getString(KEY_SOH_START_TIME, "").orEmpty()
+        if (startSoc != null && startChg != null) {
+            val liveDelta = if (s != null && s.socPercent > 0.0 && s.cumChargeKwh != null) {
+                String.format(Locale.US, " -> 实时 ΔSOC %+.2f%% / Δ充 %+.1f kWh", s.socPercent - startSoc, s.cumChargeKwh - startChg)
+            } else {
+                ""
+            }
+            lines.add(String.format(Locale.US, "充电起点(%s): %.2f%% / %.1f kWh%s", startTime, startSoc, startChg, liveDelta))
+        } else {
+            lines.add("充电起点: 未记录（充电前点“记充电起点”，充满后点“算本次 SOH”）")
+        }
+
+        val lastSoh = p.getString(KEY_SOH_LAST_RESULT, null)
+        if (!lastSoh.isNullOrBlank()) {
+            lines.add("最近估算 SOH: $lastSoh")
+        }
+
+        tvSohSummary.text = lines.joinToString("\n")
     }
 
     private fun appendLog(line: String) {
